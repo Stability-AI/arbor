@@ -1,0 +1,69 @@
+{
+  "models": {
+    "denoiser": {
+      "name": "ElasticSLatFlowModel",
+      "pretrained": "microsoft/TRELLIS-text-base/ckpts/slat_flow_txt_dit_B_64l8p2_fp16",
+      "allow_partial_pretrained": true,
+      "args": {
+        "resolution": 64,
+        "in_channels": 8,
+        "out_channels": 8,
+        "model_channels": 768,
+        "cond_channels": 768,
+        "num_blocks": 12,
+        "num_heads": 12,
+        "mlp_ratio": 4,
+        "patch_size": 2,
+        "num_io_res_blocks": 2,
+        "io_block_channels": [
+          128
+        ],
+        "pe_mode": "ape",
+        "qk_rms_norm": true,
+        "use_fp16": true,
+        "use_geo_adapter": true,
+        "geo_adapter_mlp_ratio": 2.0,
+        "geo_feat_dim": 64,
+        "use_geo_router": true,
+        "geo_router_region_side": 2,
+        "geo_router_local_k": 2048,
+        "geo_router_num_global_summary_tokens": 96,
+        "geo_router_use_multi_anchor": true,
+        "geo_router_local_scale_start": 0.85,
+        "geo_router_local_scale_end": 1.25,
+        "geo_router_global_scale_start": 1.15,
+        "geo_router_global_scale_end": 0.75
+      }
+    }
+  },
+  "runtime": {
+    "default_slat_pipeline": "microsoft/TRELLIS-text-base",
+    "pretrained_slat_mesh_dec": "microsoft/TRELLIS-image-large/ckpts/slat_dec_mesh_swin8_B_64l8m256c_fp16",
+    "normalization": {
+      "mean": [
+        -2.1687545776367188,
+        -0.004347046371549368,
+        -0.13352349400520325,
+        -0.08418072760105133,
+        -0.5271206498146057,
+        0.7238689064979553,
+        -1.1414450407028198,
+        1.2039363384246826
+      ],
+      "std": [
+        2.377650737762451,
+        2.386378288269043,
+        2.124418020248413,
+        2.1748552322387695,
+        2.663944721221924,
+        2.371192216873169,
+        2.6217446327209473,
+        2.684523105621338
+      ]
+    }
+  },
+  "provenance": {
+    "source_file": "configs/generation/slat_flow_txt_dit_B_64l8p2_geo_router_v1_ft_fp16.json",
+    "source_snapshot_commit": "93bc0727051338c61b2f6f33f0347c1faa3da349"
+  }
+}

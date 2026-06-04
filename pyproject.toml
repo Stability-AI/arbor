@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arbor-3d"
+version = "0.1.0"
+description = "Inference-only Arbor text and geometry constrained 3D generation."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "Stability AI" }]
+dependencies = [
+  "pillow",
+  "imageio",
+  "imageio-ffmpeg",
+  "tqdm",
+  "easydict",
+  "opencv-python-headless",
+  "scipy",
+  "ninja",
+  "trimesh",
+  "open3d",
+  "xatlas",
+  "pyvista",
+  "pymeshfix",
+  "igraph",
+  "transformers",
+  "huggingface_hub",
+  "safetensors",
+  "numpy",
+]
+
+[project.scripts]
+arbor-infer = "arbor.inference:main"
+
+[tool.setuptools.packages.find]
+include = ["arbor*", "trellis*"]
+exclude = ["examples*", "scripts*", "third_party*"]

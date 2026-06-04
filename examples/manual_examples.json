@@ -1,0 +1,34 @@
+{
+  "bus_013": {
+    "prompt": "A classic red double-decker bus with rounded edges, a horizontal green stripe, black rectangular windows, two black windshields per deck, three pairs of grey wheels, a rear entry with stairs, and small silver side mirrors.",
+    "constraints_dir": "examples/constraints/bus__bus_013__19cbb410",
+    "hull": "hull_constraint.ply",
+    "avoidance": ["avoidance_constraint.ply"],
+    "touch": ["touchable_constraint.ply"],
+    "source_mesh": "gt_mesh.ply"
+  },
+  "chair_080": {
+    "prompt": "A traditional dark brown wooden rocking chair with curved rockers, turned front legs, simpler back legs, a flat oval seat, curved armrests with supports, a backrest with five tapered vertical spindles, polished finish, shows fine woodworking craftsmanship.",
+    "constraints_dir": "examples/constraints/chair__chair_080__1992d0e7",
+    "hull": "hull_constraint.ply",
+    "avoidance": [],
+    "touch": ["touchable_constraint.ply"],
+    "source_mesh": "gt_mesh.ply"
+  },
+  "piano_038": {
+    "prompt": "A small red toy piano with a rounded rectangular body, short stubby legs, simple keyboard front, playful proportions, glossy painted finish, and compact childlike musical-instrument design.",
+    "constraints_dir": "examples/constraints/piano__piano_038__8a941e90",
+    "hull": "hull_constraint.ply",
+    "avoidance": [],
+    "touch": [],
+    "source_mesh": "gt_mesh.ply"
+  },
+  "sink_015": {
+    "prompt": "Yellow wall-mounted sink with an oval basin, glossy surface, dual cylindrical faucets with cross-handles, and exposed pipes in a P trap configuration underneath.",
+    "constraints_dir": "examples/constraints/sink__sink_015__a22ed5da",
+    "hull": "hull_constraint.ply",
+    "avoidance": ["avoidance_constraint.ply"],
+    "touch": [],
+    "source_mesh": "gt_mesh.ply"
+  }
+}
