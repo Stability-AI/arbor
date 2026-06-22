@@ -479,7 +479,6 @@ class BlenderBridgeState:
             hull=tuple(Path(item["resolved_path"]) for item in hull_meta["objects"]),
             avoidance=tuple(Path(item["resolved_path"]) for item in avoidance_meta["objects"]),
             touch=tuple(Path(item["resolved_path"]) for item in touch_meta["objects"]),
-            source_mesh=None,
         )
         metadata = {
             "source": dict(manifest.get("source", {}) or {}),
@@ -613,7 +612,7 @@ class BlenderBridgeState:
                             hull=constraints.hull,
                             avoidance=constraints.avoidance,
                             touch=constraints.touch,
-                            source_mesh=constraints.source_mesh,
+                            source_mesh=None,
                             sparse_structure=result.sparse_structure_path,
                             output_dir=variant_dir / "evaluation",
                             resolution=self.runtime.eval_resolution,
