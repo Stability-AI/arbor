@@ -68,20 +68,10 @@ def _write_json(path: str | Path, payload: Mapping[str, Any]) -> None:
 
 
 def _runtime_block(config: Mapping[str, Any]) -> dict[str, Any]:
-    if isinstance(config.get("runtime"), dict):
-        return dict(config["runtime"])
-    dataset_args = dict(config.get("dataset", {}).get("args", {}))
-    trainer_args = dict(config.get("trainer", {}).get("args", {}))
-    return {
-        "pretrained_ss_dec": dataset_args.get("pretrained_ss_dec", "microsoft/TRELLIS-image-large/ckpts/ss_dec_conv3d_16l8_fp16"),
-        "constraint_latent_resolution": dataset_args.get("constraint_latent_resolution", 512),
-        "max_geo_tokens": dataset_args.get("max_geo_tokens", 2048),
-        "use_geo_router": dataset_args.get("use_geo_router", True),
-        "trellis2_model_name": dataset_args.get("trellis2_model_name", "microsoft/TRELLIS.2-4B"),
-        "text_cond_model": trainer_args.get("text_cond_model", "openai/clip-vit-large-patch14"),
-        "sigma_min": trainer_args.get("sigma_min", 1e-5),
-        "ss_normalization": dataset_args.get("normalization"),
-    }
+    runtime = config.get("runtime")
+    if not isinstance(runtime, dict):
+        raise ValueError("Arbor config must include a public runtime block.")
+    return dict(runtime)
 
 
 def _normalize_state_dict(state_dict: dict[str, Any]) -> dict[str, Any]:

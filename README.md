@@ -2,7 +2,7 @@
 
 Arbor is an inference-only release for text-conditioned 3D generation with user-provided geometry constraints. It extends the TRELLIS text-to-3D stack with geometry-conditioned sparse-structure generation, then decodes the generated sparse structure through the TRELLIS SLAT mesh decoder.
 
-Training, dataset construction, benchmark wrappers, launchers, and evaluator-specific plumbing are intentionally excluded from this repository.
+Training, dataset construction, benchmarking, and launch infrastructure are intentionally excluded from this repository.
 
 ## Model
 
@@ -92,7 +92,7 @@ Each run writes:
 - `ss_surface.npz`: generated sparse-structure occupancy grid for diagnostics.
 - `generation_info.json`: prompt, seed, public model file names, sampler settings, token statistics, and signal statistics.
 
-`generation_info.json` stores filenames and public model identifiers rather than internal absolute paths.
+`generation_info.json` records the prompt, generation settings, model identifiers, and exported asset filenames.
 
 ## Demo Examples
 

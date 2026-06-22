@@ -143,7 +143,7 @@ class TrellisTextTo3DPipeline(Pipeline):
     def decode_slat(
         self,
         slat: sp.SparseTensor,
-        formats: List[str] = ['mesh', 'gaussian', 'radiance_field'],
+        formats: List[str] = ['mesh'],
     ) -> dict:
         """
         Decode the structured latent.
@@ -158,10 +158,6 @@ class TrellisTextTo3DPipeline(Pipeline):
         ret = {}
         if 'mesh' in formats:
             ret['mesh'] = self.models['slat_decoder_mesh'](slat)
-        if 'gaussian' in formats:
-            ret['gaussian'] = self.models['slat_decoder_gs'](slat)
-        if 'radiance_field' in formats:
-            ret['radiance_field'] = self.models['slat_decoder_rf'](slat)
         return ret
     
     def sample_slat(
@@ -209,7 +205,7 @@ class TrellisTextTo3DPipeline(Pipeline):
         seed: int = 42,
         sparse_structure_sampler_params: dict = {},
         slat_sampler_params: dict = {},
-        formats: List[str] = ['mesh', 'gaussian', 'radiance_field'],
+        formats: List[str] = ['mesh'],
     ) -> dict:
         """
         Run the pipeline.
@@ -256,7 +252,7 @@ class TrellisTextTo3DPipeline(Pipeline):
         num_samples: int = 1,
         seed: int = 42,
         slat_sampler_params: dict = {},
-        formats: List[str] = ['mesh', 'gaussian', 'radiance_field'],
+        formats: List[str] = ['mesh'],
     ) -> dict:
         """
         Run the pipeline for making variants of an asset.

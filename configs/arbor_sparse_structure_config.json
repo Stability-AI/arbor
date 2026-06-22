@@ -50,10 +50,8 @@
     "sigma_min": 1e-05,
     "ss_normalization": null
   },
-  "provenance": {
-    "method": "arbor_mb",
-    "source_snapshot_commit": "93bc0727051338c61b2f6f33f0347c1faa3da349",
-    "source_run": "ss_joint_grounding_objmix_segv2_full_20260416_224033_from_sai_int1",
-    "released_checkpoint": "denoiser_ema0.9999_step0053000.pt"
+  "release": {
+    "model_name": "Arbor",
+    "checkpoint": "denoiser_ema0.9999_step0053000.pt"
   }
 }

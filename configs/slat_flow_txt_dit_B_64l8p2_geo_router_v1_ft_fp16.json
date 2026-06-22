@@ -62,8 +62,7 @@
       ]
     }
   },
-  "provenance": {
-    "source_file": "configs/generation/slat_flow_txt_dit_B_64l8p2_geo_router_v1_ft_fp16.json",
-    "source_snapshot_commit": "93bc0727051338c61b2f6f33f0347c1faa3da349"
+  "release": {
+    "description": "SLAT mesh generation config used by the public Arbor inference pipeline."
   }
 }

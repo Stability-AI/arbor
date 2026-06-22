@@ -20,13 +20,12 @@ Please note: For individuals or organizations generating annual revenue of US $1
 - Model type: Text and geometry constrained 3D generation model
 - Repository: https://github.com/Stability-AI/arbor
 - Checkpoint: `denoiser_ema0.9999_step0053000.pt`
-- Source method: `arbor_mb` from frozen snapshot `93bc0727051338c61b2f6f33f0347c1faa3da349`
 - Base stack: TRELLIS text-to-3D and TRELLIS.2 constraint encoding components
 
 ## Files
 
 - `arbor_sparse_structure_config.json`: public inference config for Arbor sparse-structure generation.
-- `slat_flow_txt_dit_B_64l8p2_geo_router_v1_ft_fp16.json`: generation config retained for method provenance.
+- `slat_flow_txt_dit_B_64l8p2_geo_router_v1_ft_fp16.json`: SLAT mesh generation config used by the public inference pipeline.
 - `denoiser_ema0.9999_step0053000.pt`: released Arbor sparse-structure checkpoint.
 - Optional parity artifact, if uploaded: `denoiser_step0053000.pt`.
 
@@ -47,7 +46,7 @@ python examples/run_manual_example.py --example bus_013 --output-root outputs/ma
 
 ## Intended Uses
 
-Intended uses include research and creative workflows involving constrained 3D asset generation, design exploration, and evaluation of text plus geometry conditioned generation methods.
+Intended uses include research and creative workflows involving constrained 3D asset generation, design exploration, and assessment of text plus geometry conditioned generation methods.
 
 ## Out-of-Scope Uses
 
