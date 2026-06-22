@@ -1,41 +1,37 @@
 # Arbor
 
-Arbor is an inference-only release for text-conditioned 3D generation with user-provided geometry constraints. It extends the TRELLIS text-to-3D stack with geometry-conditioned sparse-structure generation, then decodes the generated sparse structure through the TRELLIS SLAT mesh decoder.
+Explicit Geometric Conditioning for Controllable 3D Asset Generation
 
-Training, dataset construction, benchmarking, and launch infrastructure are intentionally excluded from this repository.
+![Arbor teaser](docs/assets/arbor_teaser.jpg)
 
-## Model
+[Project Page](https://arbor.jdihlmann.com/) | [Paper](https://arbor.jdihlmann.com/downloads/arbor_paper.pdf) | [Hugging Face Model](https://huggingface.co/StabilityLabs/arbor) | [Citation](#citation)
 
-Default model artifacts are hosted at [StabilityLabs/arbor](https://huggingface.co/StabilityLabs/arbor).
+Arbor generates 3D assets from a text prompt and a small set of geometry constraints. It is built on the TRELLIS text-to-3D stack and adds typed 3D control during sparse-structure generation. The generated sparse structure is decoded with the TRELLIS SLAT mesh decoder.
 
-The released checkpoint is `denoiser_ema0.9999_step0053000.pt` from the main paper Arbor method. It is not the older baseline Arbor variant.
+This repository is an inference release. It contains the public pipeline, model loading code, mesh export, condition metrics, rendering utilities, and curated demos. Training code, dataset construction, benchmark launchers, and internal evaluation wrappers are not included.
 
 ## Constraints
 
-Arbor accepts three constraint mesh types:
+Arbor uses three mesh signals:
 
-- `hull`: positive geometry that the generated object should occupy or follow. At least one hull mesh is required.
-- `avoidance`: geometry that marks regions the generated object should avoid.
-- `touch`: geometry that marks regions intended to remain touchable/contact-compatible.
+- `hull`: green regions where the generated object should place geometry. At least one hull mesh is required.
+- `avoidance`: red regions that should remain empty.
+- `touch`: yellow regions that should remain touchable or in contact.
 
-Constraint meshes should be watertight or near-watertight triangle meshes in a shared coordinate frame. The examples use PLY files normalized to TRELLIS-style object coordinates.
+Constraint meshes should be watertight or near-watertight triangle meshes in the same coordinate frame. The examples use PLY files in TRELLIS-style normalized object coordinates.
 
-## Repository Layout
+## Important Coordinate Note
 
-- `arbor/`: public inference API and CLI.
-- `trellis/`: retained TRELLIS/Arbor runtime modules required for inference.
-- `third_party/o_voxel/`: vendored O-Voxel extension used for local TRELLIS.2 constraint encoding.
-- `configs/`: public inference and generation configs.
-- `examples/constraints/`: curated manual demo constraints.
-- `examples/run_manual_example.py`: manifest-driven demo runner.
-- `scripts/download_model_from_hf.py`: explicit model artifact downloader.
+Arbor follows constraints inside the normalized TRELLIS object box. It does not generate in metric world units.
+
+TRELLIS has a strong object prior: it tends to center the asset and make the asset use the available box. Treat constraints as relative shape controls inside the object box. If one constrained region grows, another part can look smaller because the final object is still normalized to the same box. For example, a taller chair back may require lowering or shrinking the seat region, not only raising the back in absolute space.
 
 ## Installation
 
 Linux with an NVIDIA GPU is required. The reference environment uses Python 3.10, PyTorch 2.4.0, CUDA 11.8, `spconv`, and the vendored `o_voxel` extension.
 
 ```bash
-git clone git@github.com:Stability-AI/arbor.git
+git clone https://github.com/Stability-AI/arbor.git
 cd arbor
 
 conda create -n arbor python=3.10 -y
@@ -45,18 +41,18 @@ conda install pytorch==2.4.0 torchvision==0.19.0 pytorch-cuda=11.8 -c pytorch -c
 ./setup.sh --basic --xformers --spconv
 ```
 
-If your environment needs a custom OpenSSL runtime, set `LD_LIBRARY_PATH` before running inference.
+If your system needs a custom OpenSSL runtime, set `LD_LIBRARY_PATH` before running inference.
 
-## Download Model Artifacts
+## Model Download
 
-Authenticate with Hugging Face before downloading private or gated artifacts:
+Model files are hosted at [StabilityLabs/arbor](https://huggingface.co/StabilityLabs/arbor). Authenticate if the repository is private or gated for your account:
 
 ```bash
 hf auth login
 hf auth whoami
 ```
 
-For non-interactive shells, pass a token without leaving it in shell history:
+For non-interactive shells, pass a token without saving it in shell history:
 
 ```bash
 read -s HF_TOKEN
@@ -65,7 +61,7 @@ unset HF_TOKEN
 hf auth whoami
 ```
 
-Then download the Arbor artifacts:
+Download the Arbor model files:
 
 ```bash
 python scripts/download_model_from_hf.py \
@@ -73,32 +69,23 @@ python scripts/download_model_from_hf.py \
   --output-dir artifacts/model
 ```
 
-The inference CLI also downloads missing default artifacts automatically from Hugging Face unless `--no-download` is passed.
+The inference CLI also downloads missing default artifacts on first use unless `--no-download` is passed.
 
-## Quickstart
+## Quick Start
 
-Run a curated manual example:
-
-```bash
-python examples/run_manual_example.py \
-  --example bus_013 \
-  --output-root outputs/manual_examples \
-  --steps 50
-```
-
-Run generation and public condition evaluation together:
+Run a curated example and render the public condition report:
 
 ```bash
 python examples/run_manual_example.py \
-  --example bus_013 \
+  --example chair_080 \
   --output-root outputs/manual_examples \
   --steps 50 \
   --evaluate
 ```
 
-Curated manual examples use the seed recorded in `examples/manual_examples.json`; pass `--seed` to override it.
+Curated examples use the seed stored in `examples/manual_examples.json`. `chair_080` uses seed 5 by default. Pass `--seed` if you want a different sample.
 
-Run directly with custom constraints:
+Run Arbor directly with your own constraints:
 
 ```bash
 arbor-infer \
@@ -106,25 +93,24 @@ arbor-infer \
   --hull examples/constraints/bus__bus_013__19cbb410/hull_constraint.ply \
   --avoidance examples/constraints/bus__bus_013__19cbb410/avoidance_constraint.ply \
   --touch examples/constraints/bus__bus_013__19cbb410/touchable_constraint.ply \
-  --source-mesh examples/constraints/bus__bus_013__19cbb410/gt_mesh.ply \
   --output-dir outputs/bus_013 \
   --seed 1 \
   --steps 50
 ```
 
+Reference meshes are not used for generation. They are only useful when you want extra comparison metrics in the evaluator.
+
 ## Outputs
 
 Each generation run writes:
 
-- `mesh.ply`: final generated mesh when the sparse structure decodes successfully.
-- `ss_surface.npz`: generated sparse-structure occupancy grid for diagnostics.
-- `generation_info.json`: prompt, seed, public model file names, sampler settings, token statistics, and signal statistics.
+- `mesh.ply`: final generated mesh when decoding succeeds.
+- `ss_surface.npz`: generated sparse-structure occupancy grid.
+- `generation_info.json`: prompt, seed, model file names, sampler settings, token statistics, and signal statistics.
 
-`generation_info.json` records the prompt, generation settings, model identifiers, and exported asset filenames.
+## Condition Evaluation
 
-## Condition Evaluation and Rendering
-
-The public release includes the same style of condition-following checks used for Arbor inspection, without training code or the benchmark runner. The evaluator voxelizes the generated mesh and constraints in normalized object coordinates, computes hull, avoidance, and touch metrics, and writes labeled software-rendered panels. Static panels render four camera views for each visual column so the object can be inspected from all sides.
+The release includes `arbor-evaluate`, a public version of the condition-following checks used for Arbor inspection. It voxelizes the generated mesh and constraints in normalized object coordinates, computes hull, avoidance, and touch metrics, and writes a labeled four-view panel.
 
 ```bash
 arbor-evaluate \
@@ -132,42 +118,49 @@ arbor-evaluate \
   --hull examples/constraints/bus__bus_013__19cbb410/hull_constraint.ply \
   --avoidance examples/constraints/bus__bus_013__19cbb410/avoidance_constraint.ply \
   --touch examples/constraints/bus__bus_013__19cbb410/touchable_constraint.ply \
-  --source-mesh examples/constraints/bus__bus_013__19cbb410/gt_mesh.ply \
+  --reference-mesh examples/constraints/bus__bus_013__19cbb410/gt_mesh.ply \
   --sparse-structure outputs/manual_examples/bus_013/ss_surface.npz \
   --output-dir outputs/manual_examples/bus_013/evaluation
 ```
 
-Pass `--save-gif` to also write an animated orbit render of the prediction, constraints, and condition-obedience view. The default orbit speed is 150 ms per frame; use `--gif-duration-ms` to tune it.
+`--reference-mesh` is optional. It adds reference metrics such as Chamfer distance and F-score. It is not required for inference and does not change the generated mesh.
+
+Pass `--save-gif` to also write an orbit GIF. The default speed is 150 ms per frame; use `--gif-duration-ms` to change it.
 
 Evaluation writes:
 
-- `metrics.json`: nested condition-following metrics and command metadata.
-- `metrics_flat.json`: flattened metric names for scripts or spreadsheets.
-- `condition_panel.png`: four-view labeled inspection panel with prediction normals, signal-colored constraints, condition-obedience coloring, and metric summary.
+- `metrics.json`: nested condition metrics and command metadata.
+- `metrics_flat.json`: flattened metrics for scripts or spreadsheets.
+- `condition_panel.png`: prediction normals, signal-colored constraints, condition-obedience coloring, and metric summary in one row.
 - `condition_orbit.gif`: optional orbit render when `--save-gif` is passed.
 
 Primary metric groups:
 
-- `hull_surface` and `hull_volume`: IoU, recall, precision, F1, and voxel counts against the positive hull constraint.
-- `avoidance`: violation rate, violation share, clean rate, and affected voxel counts for avoidance regions.
+- `hull_surface` and `hull_volume`: IoU, recall, precision, F1, and voxel counts against the hull.
+- `avoidance`: violation rate, violation share, clean rate, and affected voxel counts.
 - `touchable`: touch rate, forbidden-volume violation rate, clean rate, contact score, and component contact counts.
-- `source_mesh` and `source_surface`: optional reference/GT comparison metrics when `--source-mesh` is provided.
+- Reference metrics: optional Chamfer and F-score comparisons when `--reference-mesh` is provided.
 - `sparse_structure_*`: optional metrics for `ss_surface.npz` when `--sparse-structure` is provided.
 
 ## Demo Examples
 
-The release includes four curated examples from the manual constraint set:
+The release includes four curated examples from the manual constraint set.
 
-- `bus_013`: hull, avoidance, and touch constraints.
-- `chair_080`: hull and touch constraints, default seed 5.
-- `piano_038`: hull constraint.
-- `sink_015`: hull and avoidance constraints.
+![Arbor demo examples](docs/assets/demo_examples.png)
 
 ```bash
-python examples/run_manual_example.py --example chair_080 --output-root outputs/manual_examples
-python examples/run_manual_example.py --example piano_038 --output-root outputs/manual_examples
-python examples/run_manual_example.py --example sink_015 --output-root outputs/manual_examples
+python examples/run_manual_example.py --example bus_013 --output-root outputs/manual_examples --evaluate
+python examples/run_manual_example.py --example chair_080 --output-root outputs/manual_examples --evaluate
+python examples/run_manual_example.py --example piano_038 --output-root outputs/manual_examples --evaluate
+python examples/run_manual_example.py --example sink_015 --output-root outputs/manual_examples --evaluate
 ```
+
+Example constraint coverage:
+
+- `bus_013`: hull, avoidance, and touch.
+- `chair_080`: hull and touch.
+- `piano_038`: hull.
+- `sink_015`: hull and avoidance.
 
 ## Python API
 
@@ -180,7 +173,6 @@ result = pipeline.run(
     prompt="A small red toy piano with a rounded rectangular body.",
     constraints=ConstraintSet(
         hull=(Path("examples/constraints/piano__piano_038__8a941e90/hull_constraint.ply"),),
-        source_mesh=Path("examples/constraints/piano__piano_038__8a941e90/gt_mesh.ply"),
     ),
     output_dir="outputs/piano_038",
     seed=1,
@@ -188,10 +180,37 @@ result = pipeline.run(
 print(result.mesh_path)
 ```
 
+## Repository Layout
+
+- `arbor/`: public inference API, CLI, metrics, and rendering.
+- `trellis/`: retained TRELLIS and Arbor runtime modules needed for inference.
+- `third_party/o_voxel/`: vendored O-Voxel extension used for local TRELLIS.2 constraint encoding.
+- `configs/`: public inference and generation configs.
+- `examples/constraints/`: curated manual demo constraints.
+- `examples/run_manual_example.py`: manifest-driven demo runner.
+- `scripts/download_model_from_hf.py`: model artifact downloader.
+
+## Model Files
+
+The Hugging Face repository contains the public Arbor sparse-structure checkpoint and configs used by this release:
+
+- `arbor_sparse_structure_config.json`
+- `slat_flow_txt_dit_B_64l8p2_geo_router_v1_ft_fp16.json`
+- `denoiser_ema0.9999_step0053000.pt`
+
+You normally do not need to pass these filenames by hand. The downloader and CLI use them as defaults.
+
 ## License and Attribution
 
-This code and model usage are subject to Stability AI Community License terms. See `LICENSE` and the Hugging Face model card for details. Arbor builds on TRELLIS and TRELLIS.2 components; retained third-party notices are included under `third_party/o_voxel/`.
+This code and model usage are subject to the Stability AI Community License terms. See `LICENSE` and the Hugging Face model card for details. Arbor builds on TRELLIS and TRELLIS.2 components; retained third-party notices are included under `third_party/o_voxel/`.
 
 ## Citation
 
-Citation information will be updated with the public Arbor paper record. Until then, cite the Arbor project and the upstream TRELLIS work when using this release.
+```bibtex
+@misc{dihlmann2026arbor,
+  author = {Dihlmann, Jan-Niklas and Engelhardt, Andreas and Donne, Simon and Lensch, Hendrik and Boss, Mark},
+  title = {Arbor: Explicit Geometric Conditioning for Controllable 3D Asset Generation},
+  booktitle = {Preprint},
+  year = {2026}
+}
+```

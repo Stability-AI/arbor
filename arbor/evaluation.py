@@ -142,7 +142,8 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--avoidance", action="append", default=[], help="Avoidance constraint mesh. Repeat for multiple avoidance meshes.")
     parser.add_argument("--touch", action="append", default=[], help="Touchable constraint mesh. Repeat for multiple touch meshes.")
     parser.add_argument("--touch-forbidden", action="append", default=[], help="Optional forbidden mesh for a touch constraint.")
-    parser.add_argument("--source-mesh", default="", help="Optional reference/GT mesh for additional comparison metrics.")
+    parser.add_argument("--reference-mesh", default="", help="Optional reference/GT mesh for additional comparison metrics.")
+    parser.add_argument("--source-mesh", default="", help=argparse.SUPPRESS)
     parser.add_argument("--sparse-structure", default="", help="Optional ss_surface.npz artifact to score the sparse-structure support grid.")
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--resolution", type=int, default=64)
@@ -188,7 +189,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         avoidance=_paths(args.avoidance),
         touch=_paths(args.touch),
         touch_forbidden=_paths(args.touch_forbidden),
-        source_mesh=Path(args.source_mesh).expanduser().resolve() if args.source_mesh else None,
+        source_mesh=Path(args.reference_mesh or args.source_mesh).expanduser().resolve() if (args.reference_mesh or args.source_mesh) else None,
         sparse_structure=Path(args.sparse_structure).expanduser().resolve() if args.sparse_structure else None,
         output_dir=args.output_dir,
         resolution=args.resolution,

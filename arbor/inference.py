@@ -42,7 +42,6 @@ class ConstraintSet:
     hull: tuple[Path, ...]
     avoidance: tuple[Path, ...] = ()
     touch: tuple[Path, ...] = ()
-    source_mesh: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -407,9 +406,6 @@ class ArborPipeline:
 
     def _geometry_constraint(self, constraints: ConstraintSet) -> dict[str, Any]:
         components = []
-        source_mesh = None
-        if constraints.source_mesh and Path(constraints.source_mesh).exists():
-            source_mesh = self.o3d.io.read_triangle_mesh(str(constraints.source_mesh))
         for tag, paths in [("hull", constraints.hull), ("avoidance", constraints.avoidance), ("touchable", constraints.touch)]:
             for i, path in enumerate(paths):
                 mesh = self.o3d.io.read_triangle_mesh(str(path))
@@ -417,9 +413,7 @@ class ArborPipeline:
                     raise ValueError(f"{tag} constraint mesh is empty or invalid: {path}")
                 components.append({"name": f"{tag}_{i}", "tag": tag, "mesh": mesh, "aux": {}})
         merged = _merge_meshes([c["mesh"] for c in components])
-        if source_mesh is None or not source_mesh.has_vertices() or not source_mesh.has_triangles():
-            source_mesh = _merge_meshes([c["mesh"] for c in components if c["tag"] == "hull"])
-        return {"mesh": merged, "source_mesh": source_mesh, "components": components, "aux": {}}
+        return {"mesh": merged, "components": components, "aux": {}}
 
     def run(self, *, prompt: str, constraints: ConstraintSet, output_dir: str | Path, seed: int = 1, steps: int = 50, cfg_text_strength: float = 3.0, cfg_geo_strength: float = 1.5, cfg_cross_strength: float = 0.0, occ_threshold: float = 0.0, slat_steps: int | None = None, slat_cfg_strength: float | None = None) -> ArborResult:
         self.load()
@@ -503,7 +497,6 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hull", action="append", required=True)
     parser.add_argument("--avoidance", action="append", default=[])
     parser.add_argument("--touch", action="append", default=[])
-    parser.add_argument("--source-mesh", default="")
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--steps", type=int, default=50)
@@ -524,7 +517,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_arg_parser().parse_args(argv)
-    constraints = ConstraintSet(_paths(args.hull), _paths(args.avoidance), _paths(args.touch), Path(args.source_mesh).expanduser().resolve() if args.source_mesh else None)
+    constraints = ConstraintSet(_paths(args.hull), _paths(args.avoidance), _paths(args.touch))
     pipeline = ArborPipeline(model_dir=args.model_dir, model_repo=args.model_repo, checkpoint=args.checkpoint or None, config=args.config or None, device=args.device, download=not args.no_download)
     result = pipeline.run(prompt=args.prompt, constraints=constraints, output_dir=args.output_dir, seed=args.seed, steps=args.steps, cfg_text_strength=args.cfg_text_strength, cfg_geo_strength=args.cfg_geo_strength, cfg_cross_strength=args.cfg_cross_strength, occ_threshold=args.occ_threshold, slat_steps=args.slat_steps if args.slat_steps > 0 else None, slat_cfg_strength=args.slat_cfg_strength if args.slat_cfg_strength >= 0 else None)
     print(f"output_dir={result.output_dir}")

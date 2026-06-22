@@ -34,7 +34,6 @@ def main() -> int:
         hull=(constraint_dir / spec["hull"],),
         avoidance=tuple(constraint_dir / name for name in spec.get("avoidance", [])),
         touch=tuple(constraint_dir / name for name in spec.get("touch", [])),
-        source_mesh=constraint_dir / spec["source_mesh"] if spec.get("source_mesh") else None,
     )
     pipeline = ArborPipeline(model_dir=args.model_dir, model_repo=args.model_repo, device=args.device, download=not args.no_download)
     result = pipeline.run(prompt=spec["prompt"], constraints=constraints, output_dir=Path(args.output_root) / args.example, seed=seed, steps=args.steps)
@@ -53,7 +52,7 @@ def main() -> int:
             hull=constraints.hull,
             avoidance=constraints.avoidance,
             touch=constraints.touch,
-            source_mesh=constraints.source_mesh,
+            source_mesh=constraint_dir / spec["reference_mesh"] if spec.get("reference_mesh") else None,
             sparse_structure=result.sparse_structure_path,
             output_dir=eval_output_dir,
             resolution=args.eval_resolution,
