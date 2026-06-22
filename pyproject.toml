@@ -34,6 +34,7 @@ dependencies = [
 [project.scripts]
 arbor-infer = "arbor.inference:main"
 arbor-evaluate = "arbor.evaluation:main"
+arbor-bridge-server = "arbor.bridge_server:main"
 
 [tool.setuptools.packages.find]
 include = ["arbor*", "trellis*"]

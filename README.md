@@ -9,6 +9,7 @@
 🌐 [Project Page](https://arbor.jdihlmann.com/) &nbsp;|&nbsp;
 📄 [Paper](https://arbor.jdihlmann.com/downloads/arbor_paper.pdf) &nbsp;|&nbsp;
 🤗 [Hugging Face Model](https://huggingface.co/StabilityLabs/arbor) &nbsp;|&nbsp;
+🔌 [Blender Add-on](tools/blender_addons/arbor_blender_bridge.zip) &nbsp;|&nbsp;
 ✍️ [Citation](https://github.com/Stability-AI/arbor#citation)
 
 </div>
@@ -183,17 +184,45 @@ The main metric groups are hull overlap, avoidance violations, touch contact, op
 
 ## Application
 
-Arbor can be used as a CLI, a Python library, or as part of a DCC workflow. The generated `mesh.ply` files are standard triangle meshes and can be imported into common 3D tools.
+Arbor can be used as a CLI, a Python library, or directly from Blender. The generated `mesh.ply` files are standard triangle meshes and can be imported into common 3D tools.
 
 ### Blender
 
-Generated meshes can be opened directly in Blender:
+The Blender add-on is already shipped in this repository:
 
-1. Run Arbor and locate `outputs/<run>/mesh.ply`.
-2. In Blender, use `File > Import > Stanford (.ply)`.
-3. Import the generated mesh and inspect it together with your constraint meshes.
+- Stable install zip: [tools/blender_addons/arbor_blender_bridge.zip](tools/blender_addons/arbor_blender_bridge.zip)
+- Versioned install zip: [tools/blender_addons/arbor_blender_bridge-0.2.0.zip](tools/blender_addons/arbor_blender_bridge-0.2.0.zip)
+- Add-on source: [tools/blender_addons/arbor_blender_bridge](tools/blender_addons/arbor_blender_bridge)
+- Detailed guide: [tools/blender_addons/README.md](tools/blender_addons/README.md)
 
-An optional Blender bridge is being prepared for interactive authoring. It uses the same Arbor runtime and is not required for CLI or Python inference. If your checkout includes `tools/blender_addons/`, see `tools/blender_addons/README.md` for add-on packaging and server commands.
+Install the add-on in Blender:
+
+1. Open `Edit > Preferences > Add-ons`.
+2. Click `Install...`.
+3. Select `tools/blender_addons/arbor_blender_bridge.zip`.
+4. Enable `Arbor Blender Bridge`.
+
+Start the matching bridge server from this checkout:
+
+```bash
+arbor-bridge-server --host 127.0.0.1 --port 8765
+```
+
+If you prefer to run directly from the repo without installing console scripts:
+
+```bash
+./scripts/start_blender_bridge.sh --host 127.0.0.1 --port 8765
+```
+
+Typical Blender workflow:
+
+1. Assign selected meshes to `Hull`, `Avoidance`, `Touchable`, or `None`.
+2. Enter the prompt, base seed, and number of variants.
+3. Use `Check Server` once to verify the bridge is reachable.
+4. Submit the job.
+5. Completed variants are downloaded and auto-imported into a dedicated Blender collection.
+
+For a simple mesh-only workflow without the add-on, you can still import `outputs/<run>/mesh.ply` manually via `File > Import > Stanford (.ply)`.
 
 ### Best Practices
 
