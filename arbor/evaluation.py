@@ -54,6 +54,7 @@ def evaluate_prediction(
     render_sample_count: int = 60000,
     save_gif: bool = False,
     gif_frames: int = 24,
+    gif_duration_ms: int = 150,
 ) -> EvaluationResult:
     from .metrics import (
         add_sparse_surface_metrics,
@@ -121,6 +122,7 @@ def evaluate_prediction(
                 frame_resolution=int(tile_resolution),
                 mesh_sample_count=int(render_sample_count),
                 num_frames=int(gif_frames),
+                duration_ms=int(gif_duration_ms),
             )
 
     return EvaluationResult(
@@ -154,6 +156,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--render-sample-count", type=int, default=60000)
     parser.add_argument("--save-gif", action="store_true")
     parser.add_argument("--gif-frames", type=int, default=24)
+    parser.add_argument("--gif-duration-ms", type=int, default=150)
     return parser
 
 
@@ -199,6 +202,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         render_sample_count=args.render_sample_count,
         save_gif=args.save_gif,
         gif_frames=args.gif_frames,
+        gif_duration_ms=args.gif_duration_ms,
     )
     print(f"output_dir={result.output_dir}")
     print(f"metrics={result.metrics_path}")

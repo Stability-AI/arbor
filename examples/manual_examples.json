@@ -5,7 +5,8 @@
     "hull": "hull_constraint.ply",
     "avoidance": ["avoidance_constraint.ply"],
     "touch": ["touchable_constraint.ply"],
-    "source_mesh": "gt_mesh.ply"
+    "source_mesh": "gt_mesh.ply",
+    "seed": 1
   },
   "chair_080": {
     "prompt": "A traditional dark brown wooden rocking chair with curved rockers, turned front legs, simpler back legs, a flat oval seat, curved armrests with supports, a backrest with five tapered vertical spindles, polished finish, shows fine woodworking craftsmanship.",
@@ -13,7 +14,8 @@
     "hull": "hull_constraint.ply",
     "avoidance": [],
     "touch": ["touchable_constraint.ply"],
-    "source_mesh": "gt_mesh.ply"
+    "source_mesh": "gt_mesh.ply",
+    "seed": 5
   },
   "piano_038": {
     "prompt": "A small red toy piano with a rounded rectangular body, short stubby legs, simple keyboard front, playful proportions, glossy painted finish, and compact childlike musical-instrument design.",
@@ -21,7 +23,8 @@
     "hull": "hull_constraint.ply",
     "avoidance": [],
     "touch": [],
-    "source_mesh": "gt_mesh.ply"
+    "source_mesh": "gt_mesh.ply",
+    "seed": 1
   },
   "sink_015": {
     "prompt": "Yellow wall-mounted sink with an oval basin, glossy surface, dual cylindrical faucets with cross-handles, and exposed pipes in a P trap configuration underneath.",
@@ -29,6 +32,7 @@
     "hull": "hull_constraint.ply",
     "avoidance": ["avoidance_constraint.ply"],
     "touch": [],
-    "source_mesh": "gt_mesh.ply"
+    "source_mesh": "gt_mesh.ply",
+    "seed": 1
   }
 }

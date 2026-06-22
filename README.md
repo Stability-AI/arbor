@@ -83,7 +83,6 @@ Run a curated manual example:
 python examples/run_manual_example.py \
   --example bus_013 \
   --output-root outputs/manual_examples \
-  --seed 1 \
   --steps 50
 ```
 
@@ -93,10 +92,11 @@ Run generation and public condition evaluation together:
 python examples/run_manual_example.py \
   --example bus_013 \
   --output-root outputs/manual_examples \
-  --seed 1 \
   --steps 50 \
   --evaluate
 ```
+
+Curated manual examples use the seed recorded in `examples/manual_examples.json`; pass `--seed` to override it.
 
 Run directly with custom constraints:
 
@@ -137,7 +137,7 @@ arbor-evaluate \
   --output-dir outputs/manual_examples/bus_013/evaluation
 ```
 
-Pass `--save-gif` to also write an animated orbit render of the prediction, constraints, and condition-obedience view.
+Pass `--save-gif` to also write an animated orbit render of the prediction, constraints, and condition-obedience view. The default orbit speed is 150 ms per frame; use `--gif-duration-ms` to tune it.
 
 Evaluation writes:
 
@@ -159,7 +159,7 @@ Primary metric groups:
 The release includes four curated examples from the manual constraint set:
 
 - `bus_013`: hull, avoidance, and touch constraints.
-- `chair_080`: hull and touch constraints.
+- `chair_080`: hull and touch constraints, default seed 5.
 - `piano_038`: hull constraint.
 - `sink_015`: hull and avoidance constraints.
 

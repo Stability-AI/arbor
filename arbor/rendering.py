@@ -821,6 +821,7 @@ def render_orbit_gif(
     frame_resolution: int = 320,
     mesh_sample_count: int = 60000,
     num_frames: int = 24,
+    duration_ms: int = 150,
 ) -> Path:
     try:
         frames = _render_raster_orbit_frames(
@@ -829,7 +830,7 @@ def render_orbit_gif(
             frame_resolution=int(frame_resolution),
             num_frames=int(num_frames),
         )
-        return save_gif(frames, output_path)
+        return save_gif(frames, output_path, duration_ms=int(duration_ms))
     except Exception as exc:
         print(f"[arbor-evaluate] raster GIF renderer unavailable, using point fallback: {exc}", file=sys.stderr)
 
@@ -844,4 +845,4 @@ def render_orbit_gif(
         rotation = (_rotation_matrix(yaw, 18.0),)
         frame = render_point_cloud_panel(points, colors, tile_resolution=frame_resolution, point_size=1, bounds=bounds, rotations=rotation)
         frames.append(frame[:frame_resolution, :frame_resolution])
-    return save_gif(frames, output_path)
+    return save_gif(frames, output_path, duration_ms=int(duration_ms))
