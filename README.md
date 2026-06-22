@@ -9,7 +9,7 @@
 🌐 [Project Page](https://arbor.jdihlmann.com/) &nbsp;|&nbsp;
 📄 [Paper](https://arbor.jdihlmann.com/downloads/arbor_paper.pdf) &nbsp;|&nbsp;
 🤗 [Hugging Face Model](https://huggingface.co/StabilityLabs/arbor) &nbsp;|&nbsp;
-🔌 [Blender Add-on](tools/blender_addons/arbor_blender_bridge.zip) &nbsp;|&nbsp;
+🔌 [Blender Add-on](#blender-add-on) &nbsp;|&nbsp;
 ✍️ [Citation](https://github.com/Stability-AI/arbor#citation)
 
 </div>
@@ -182,18 +182,15 @@ Evaluation writes:
 
 The main metric groups are hull overlap, avoidance violations, touch contact, optional reference metrics, and optional sparse-structure metrics.
 
-## Application
+## Blender Add-on
 
-Arbor can be used as a CLI, a Python library, or directly from Blender. The generated `mesh.ply` files are standard triangle meshes and can be imported into common 3D tools.
+Arbor can be used as a CLI, a Python library, or directly from Blender. The Blender workflow ships as part of this repository:
 
-### Blender
-
-The Blender add-on is already shipped in this repository:
-
-- Stable install zip: [tools/blender_addons/arbor_blender_bridge.zip](tools/blender_addons/arbor_blender_bridge.zip)
-- Versioned install zip: [tools/blender_addons/arbor_blender_bridge-0.2.0.zip](tools/blender_addons/arbor_blender_bridge-0.2.0.zip)
+- Downloadable add-on zip: [tools/blender_addons/arbor_blender_bridge.zip](tools/blender_addons/arbor_blender_bridge.zip)
 - Add-on source: [tools/blender_addons/arbor_blender_bridge](tools/blender_addons/arbor_blender_bridge)
-- Detailed guide: [tools/blender_addons/README.md](tools/blender_addons/README.md)
+- Bridge server entry point: `arbor-bridge-server`
+
+There is only one canonical Blender install artifact in the repo: `tools/blender_addons/arbor_blender_bridge.zip`. The bridge server is part of Arbor itself and does not require a separate download.
 
 Install the add-on in Blender:
 
@@ -202,13 +199,13 @@ Install the add-on in Blender:
 3. Select `tools/blender_addons/arbor_blender_bridge.zip`.
 4. Enable `Arbor Blender Bridge`.
 
-Start the matching bridge server from this checkout:
+Start the matching bridge server from the same Arbor checkout:
 
 ```bash
 arbor-bridge-server --host 127.0.0.1 --port 8765
 ```
 
-If you prefer to run directly from the repo without installing console scripts:
+If you prefer to launch it from the repo without installing console scripts:
 
 ```bash
 ./scripts/start_blender_bridge.sh --host 127.0.0.1 --port 8765

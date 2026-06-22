@@ -15,32 +15,29 @@ def _read_bl_info(addon_init: Path) -> dict:
     raise RuntimeError(f"Could not locate bl_info in {addon_init}")
 
 
-def build_addon_zip(repo_root: Path) -> tuple[Path, Path]:
+def build_addon_zip(repo_root: Path) -> Path:
     addon_dir = repo_root / "tools" / "blender_addons" / "arbor_blender_bridge"
     addon_init = addon_dir / "__init__.py"
-    info = _read_bl_info(addon_init)
-    version = ".".join(str(part) for part in info["version"])
     output_dir = repo_root / "tools" / "blender_addons"
-    stable_zip = output_dir / "arbor_blender_bridge.zip"
-    versioned_zip = output_dir / f"arbor_blender_bridge-{version}.zip"
+    addon_zip = output_dir / "arbor_blender_bridge.zip"
 
-    for path in (stable_zip, versioned_zip):
-        if path.exists():
-            path.unlink()
+    if addon_zip.exists():
+        addon_zip.unlink()
 
-    for destination in (stable_zip, versioned_zip):
-        with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as zf:
-            for path in sorted(addon_dir.rglob("*")):
-                if path.is_file():
-                    zf.write(path, arcname=str(Path("arbor_blender_bridge") / path.relative_to(addon_dir)))
-    return stable_zip, versioned_zip
+    with zipfile.ZipFile(addon_zip, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for path in sorted(addon_dir.rglob("*")):
+            if not path.is_file():
+                continue
+            if "__pycache__" in path.parts or path.suffix == ".pyc":
+                continue
+            zf.write(path, arcname=str(Path("arbor_blender_bridge") / path.relative_to(addon_dir)))
+    return addon_zip
 
 
 def main() -> int:
     repo_root = Path(__file__).resolve().parents[1]
-    stable_zip, versioned_zip = build_addon_zip(repo_root)
-    print(f"stable_zip={stable_zip}")
-    print(f"versioned_zip={versioned_zip}")
+    addon_zip = build_addon_zip(repo_root)
+    print(f"addon_zip={addon_zip}")
     return 0
 
 
