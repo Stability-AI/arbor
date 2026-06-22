@@ -17,6 +17,11 @@ def main() -> int:
     parser.add_argument("--model-repo", default="StabilityLabs/arbor")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--no-download", action="store_true")
+    parser.add_argument("--evaluate", action="store_true", help="Run public condition metrics and render panel after generation.")
+    parser.add_argument("--eval-output-root", default="", help="Optional root for evaluation outputs. Defaults to <example output>/evaluation.")
+    parser.add_argument("--eval-resolution", type=int, default=64)
+    parser.add_argument("--eval-no-render", action="store_true")
+    parser.add_argument("--eval-save-gif", action="store_true")
     args = parser.parse_args()
 
     repo_root = Path(__file__).resolve().parents[1]
@@ -36,6 +41,28 @@ def main() -> int:
     print(f"mesh={result.mesh_path or ''}")
     print(f"info={result.info_path}")
     print("status=empty" if result.empty else "status=success")
+    if args.evaluate and result.mesh_path is not None:
+        from arbor.evaluation import evaluate_prediction
+
+        eval_output_dir = (Path(args.eval_output_root) / args.example) if args.eval_output_root else (result.output_dir / "evaluation")
+        eval_result = evaluate_prediction(
+            prediction_mesh=result.mesh_path,
+            hull=constraints.hull,
+            avoidance=constraints.avoidance,
+            touch=constraints.touch,
+            source_mesh=constraints.source_mesh,
+            sparse_structure=result.sparse_structure_path,
+            output_dir=eval_output_dir,
+            resolution=args.eval_resolution,
+            seed=args.seed,
+            render=not args.eval_no_render,
+            title=f"Arbor {args.example} condition evaluation",
+            save_gif=args.eval_save_gif,
+        )
+        print(f"evaluation_dir={eval_result.output_dir}")
+        print(f"metrics={eval_result.metrics_path}")
+        if eval_result.panel_path:
+            print(f"panel={eval_result.panel_path}")
     return 2 if result.empty else 0
 
 

@@ -49,8 +49,25 @@ If your environment needs a custom OpenSSL runtime, set `LD_LIBRARY_PATH` before
 
 ## Download Model Artifacts
 
+Authenticate with Hugging Face before downloading private or gated artifacts:
+
 ```bash
-huggingface-cli login
+hf auth login
+hf auth whoami
+```
+
+For non-interactive shells, pass a token without leaving it in shell history:
+
+```bash
+read -s HF_TOKEN
+hf auth login --token "$HF_TOKEN"
+unset HF_TOKEN
+hf auth whoami
+```
+
+Then download the Arbor artifacts:
+
+```bash
 python scripts/download_model_from_hf.py \
   --repo-id StabilityLabs/arbor \
   --output-dir artifacts/model
@@ -70,6 +87,17 @@ python examples/run_manual_example.py \
   --steps 50
 ```
 
+Run generation and public condition evaluation together:
+
+```bash
+python examples/run_manual_example.py \
+  --example bus_013 \
+  --output-root outputs/manual_examples \
+  --seed 1 \
+  --steps 50 \
+  --evaluate
+```
+
 Run directly with custom constraints:
 
 ```bash
@@ -86,13 +114,43 @@ arbor-infer \
 
 ## Outputs
 
-Each run writes:
+Each generation run writes:
 
 - `mesh.ply`: final generated mesh when the sparse structure decodes successfully.
 - `ss_surface.npz`: generated sparse-structure occupancy grid for diagnostics.
 - `generation_info.json`: prompt, seed, public model file names, sampler settings, token statistics, and signal statistics.
 
 `generation_info.json` records the prompt, generation settings, model identifiers, and exported asset filenames.
+
+## Condition Evaluation and Rendering
+
+The public release includes the same style of condition-following checks used for Arbor inspection, without training code or the benchmark runner. The evaluator voxelizes the generated mesh and constraints in normalized object coordinates, computes hull, avoidance, and touch metrics, and writes labeled software-rendered panels.
+
+```bash
+arbor-evaluate \
+  --prediction outputs/manual_examples/bus_013/mesh.ply \
+  --hull examples/constraints/bus__bus_013__19cbb410/hull_constraint.ply \
+  --avoidance examples/constraints/bus__bus_013__19cbb410/avoidance_constraint.ply \
+  --touch examples/constraints/bus__bus_013__19cbb410/touchable_constraint.ply \
+  --source-mesh examples/constraints/bus__bus_013__19cbb410/gt_mesh.ply \
+  --sparse-structure outputs/manual_examples/bus_013/ss_surface.npz \
+  --output-dir outputs/manual_examples/bus_013/evaluation
+```
+
+Evaluation writes:
+
+- `metrics.json`: nested condition-following metrics and command metadata.
+- `metrics_flat.json`: flattened metric names for scripts or spreadsheets.
+- `condition_panel.png`: labeled inspection panel with prediction, constraints, overlap, obedience coloring, and metric summary.
+- `condition_orbit.gif`: optional orbit render when `--save-gif` is passed.
+
+Primary metric groups:
+
+- `hull_surface` and `hull_volume`: IoU, recall, precision, F1, and voxel counts against the positive hull constraint.
+- `avoidance`: violation rate, violation share, clean rate, and affected voxel counts for avoidance regions.
+- `touchable`: touch rate, forbidden-volume violation rate, clean rate, contact score, and component contact counts.
+- `source_mesh` and `source_surface`: optional reference/GT comparison metrics when `--source-mesh` is provided.
+- `sparse_structure_*`: optional metrics for `ss_surface.npz` when `--sparse-structure` is provided.
 
 ## Demo Examples
 
