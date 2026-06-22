@@ -54,6 +54,7 @@ if [[ "$BASIC" == true ]]; then
   pip install --upgrade pip
   pip install -r requirements.txt
   pip install git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8
+  pip install nvdiffrast==0.3.3 || pip install git+https://github.com/NVlabs/nvdiffrast.git@v0.3.3
   pip install -e .
 fi
 

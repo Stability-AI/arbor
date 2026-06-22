@@ -50,7 +50,7 @@ def evaluate_prediction(
     mesh_metric_device: str = "cpu",
     render: bool = True,
     title: str = "Arbor condition evaluation",
-    tile_resolution: int = 256,
+    tile_resolution: int = 512,
     render_sample_count: int = 60000,
     save_gif: bool = False,
     gif_frames: int = 24,
@@ -150,7 +150,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--mesh-metric-device", default="cpu")
     parser.add_argument("--no-render", action="store_true")
     parser.add_argument("--title", default="Arbor condition evaluation")
-    parser.add_argument("--tile-resolution", type=int, default=256)
+    parser.add_argument("--tile-resolution", type=int, default=512)
     parser.add_argument("--render-sample-count", type=int, default=60000)
     parser.add_argument("--save-gif", action="store_true")
     parser.add_argument("--gif-frames", type=int, default=24)

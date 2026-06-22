@@ -124,7 +124,7 @@ Each generation run writes:
 
 ## Condition Evaluation and Rendering
 
-The public release includes the same style of condition-following checks used for Arbor inspection, without training code or the benchmark runner. The evaluator voxelizes the generated mesh and constraints in normalized object coordinates, computes hull, avoidance, and touch metrics, and writes labeled software-rendered panels.
+The public release includes the same style of condition-following checks used for Arbor inspection, without training code or the benchmark runner. The evaluator voxelizes the generated mesh and constraints in normalized object coordinates, computes hull, avoidance, and touch metrics, and writes labeled software-rendered panels. Static panels render four camera views for each visual column so the object can be inspected from all sides.
 
 ```bash
 arbor-evaluate \
@@ -137,11 +137,13 @@ arbor-evaluate \
   --output-dir outputs/manual_examples/bus_013/evaluation
 ```
 
+Pass `--save-gif` to also write an animated orbit render of the prediction, constraints, and condition-obedience view.
+
 Evaluation writes:
 
 - `metrics.json`: nested condition-following metrics and command metadata.
 - `metrics_flat.json`: flattened metric names for scripts or spreadsheets.
-- `condition_panel.png`: labeled inspection panel with prediction, constraints, overlap, obedience coloring, and metric summary.
+- `condition_panel.png`: four-view labeled inspection panel with prediction normals, signal-colored constraints, condition-obedience coloring, and metric summary.
 - `condition_orbit.gif`: optional orbit render when `--save-gif` is passed.
 
 Primary metric groups:
