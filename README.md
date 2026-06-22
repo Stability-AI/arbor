@@ -1,34 +1,39 @@
+<div align="center">
+
 # Arbor
 
-Explicit Geometric Conditioning for Controllable 3D Asset Generation
+**Explicit Geometric Conditioning for Controllable 3D Asset Generation**
 
-![Arbor teaser](docs/assets/arbor_teaser.jpg)
+<img src="docs/assets/arbor_teaser.jpg" alt="Arbor teaser" width="100%">
 
-[Project Page](https://arbor.jdihlmann.com/) | [Paper](https://arbor.jdihlmann.com/downloads/arbor_paper.pdf) | [Hugging Face Model](https://huggingface.co/StabilityLabs/arbor) | [Citation](#citation)
+🌐 [Project Page](https://arbor.jdihlmann.com/) &nbsp;|&nbsp;
+📄 [Paper](https://arbor.jdihlmann.com/downloads/arbor_paper.pdf) &nbsp;|&nbsp;
+🤗 [Hugging Face Model](https://huggingface.co/StabilityLabs/arbor) &nbsp;|&nbsp;
+✍️ [Citation](https://github.com/Stability-AI/arbor#citation)
 
-Arbor generates 3D assets from a text prompt and a small set of geometry constraints. It is built on the TRELLIS text-to-3D stack and adds typed 3D control during sparse-structure generation. The generated sparse structure is decoded with the TRELLIS SLAT mesh decoder.
+</div>
 
-This repository is an inference release. It contains the public pipeline, model loading code, mesh export, condition metrics, rendering utilities, and curated demos. Training code, dataset construction, benchmark launchers, and internal evaluation wrappers are not included.
+## About
 
-## Constraints
+Arbor is an inference-only release for text-to-3D generation with explicit geometry controls. You provide a prompt and constraint meshes; Arbor generates a 3D asset that follows those constraints while using the TRELLIS mesh decoder for the final output.
 
-Arbor uses three mesh signals:
+The release contains the public inference pipeline, model loading, mesh export, condition metrics, rendering utilities, and curated examples. Training code, dataset construction, benchmark launchers, and internal evaluation wrappers are not included.
 
-- `hull`: green regions where the generated object should place geometry. At least one hull mesh is required.
-- `avoidance`: red regions that should remain empty.
-- `touch`: yellow regions that should remain touchable or in contact.
+Arbor uses three constraint signals:
+
+| Signal | Color | Meaning |
+| --- | --- | --- |
+| `hull` | green | Geometry should occupy or follow this region. At least one hull mesh is required. |
+| `avoidance` | red | Geometry should avoid this region. |
+| `touch` | yellow | Geometry should stay touchable or contact-compatible here. |
 
 Constraint meshes should be watertight or near-watertight triangle meshes in the same coordinate frame. The examples use PLY files in TRELLIS-style normalized object coordinates.
 
-## Important Coordinate Note
-
-Arbor follows constraints inside the normalized TRELLIS object box. It does not generate in metric world units.
-
-TRELLIS has a strong object prior: it tends to center the asset and make the asset use the available box. Treat constraints as relative shape controls inside the object box. If one constrained region grows, another part can look smaller because the final object is still normalized to the same box. For example, a taller chair back may require lowering or shrinking the seat region, not only raising the back in absolute space.
-
 ## Installation
 
-Linux with an NVIDIA GPU is required. The reference environment uses Python 3.10, PyTorch 2.4.0, CUDA 11.8, `spconv`, and the vendored `o_voxel` extension.
+The commands below install Arbor, download the public model files, and run a first example. Linux with an NVIDIA GPU is required. The reference setup uses Python 3.10, PyTorch 2.4.0, CUDA 11.8, `spconv`, and the vendored `o_voxel` extension.
+
+### Packages
 
 ```bash
 git clone https://github.com/Stability-AI/arbor.git
@@ -43,7 +48,7 @@ conda install pytorch==2.4.0 torchvision==0.19.0 pytorch-cuda=11.8 -c pytorch -c
 
 If your system needs a custom OpenSSL runtime, set `LD_LIBRARY_PATH` before running inference.
 
-## Model Download
+### Model
 
 Model files are hosted at [StabilityLabs/arbor](https://huggingface.co/StabilityLabs/arbor). Authenticate if the repository is private or gated for your account:
 
@@ -71,7 +76,7 @@ python scripts/download_model_from_hf.py \
 
 The inference CLI also downloads missing default artifacts on first use unless `--no-download` is passed.
 
-## Quick Start
+### Quick Start
 
 Run a curated example and render the public condition report:
 
@@ -82,8 +87,6 @@ python examples/run_manual_example.py \
   --steps 50 \
   --evaluate
 ```
-
-Curated examples use the seed stored in `examples/manual_examples.json`. `chair_080` uses seed 5 by default. Pass `--seed` if you want a different sample.
 
 Run Arbor directly with your own constraints:
 
@@ -98,51 +101,41 @@ arbor-infer \
   --steps 50
 ```
 
-Reference meshes are not used for generation. They are only useful when you want extra comparison metrics in the evaluator.
+Use the Python API when you want to integrate Arbor into your own tool:
 
-## Outputs
+```python
+from pathlib import Path
+from arbor import ArborPipeline, ConstraintSet
+
+pipeline = ArborPipeline(model_dir="artifacts/model")
+result = pipeline.run(
+    prompt="A small red toy piano with a rounded rectangular body.",
+    constraints=ConstraintSet(
+        hull=(Path("examples/constraints/piano__piano_038__8a941e90/hull_constraint.ply"),),
+    ),
+    output_dir="outputs/piano_038",
+    seed=1,
+)
+print(result.mesh_path)
+```
+
+Curated examples use the seed stored in `examples/manual_examples.json`. `chair_080` uses seed 5 by default. Pass `--seed` if you want a different sample.
+
+## Results
+
+Arbor writes standard mesh outputs and optional inspection reports. The reports are meant to make the condition-following behavior easy to inspect without the internal training or benchmark code.
+
+### Outputs
 
 Each generation run writes:
 
 - `mesh.ply`: final generated mesh when decoding succeeds.
 - `ss_surface.npz`: generated sparse-structure occupancy grid.
-- `generation_info.json`: prompt, seed, model file names, sampler settings, token statistics, and signal statistics.
+- `generation_info.json`: prompt, seed, model names, sampler settings, token statistics, and signal statistics.
 
-## Condition Evaluation
+Reference meshes are not used for generation. They are only used by the evaluator when you want extra comparison metrics.
 
-The release includes `arbor-evaluate`, a public version of the condition-following checks used for Arbor inspection. It voxelizes the generated mesh and constraints in normalized object coordinates, computes hull, avoidance, and touch metrics, and writes a labeled four-view panel.
-
-```bash
-arbor-evaluate \
-  --prediction outputs/manual_examples/bus_013/mesh.ply \
-  --hull examples/constraints/bus__bus_013__19cbb410/hull_constraint.ply \
-  --avoidance examples/constraints/bus__bus_013__19cbb410/avoidance_constraint.ply \
-  --touch examples/constraints/bus__bus_013__19cbb410/touchable_constraint.ply \
-  --reference-mesh examples/constraints/bus__bus_013__19cbb410/gt_mesh.ply \
-  --sparse-structure outputs/manual_examples/bus_013/ss_surface.npz \
-  --output-dir outputs/manual_examples/bus_013/evaluation
-```
-
-`--reference-mesh` is optional. It adds reference metrics such as Chamfer distance and F-score. It is not required for inference and does not change the generated mesh.
-
-Pass `--save-gif` to also write an orbit GIF. The default speed is 150 ms per frame; use `--gif-duration-ms` to change it.
-
-Evaluation writes:
-
-- `metrics.json`: nested condition metrics and command metadata.
-- `metrics_flat.json`: flattened metrics for scripts or spreadsheets.
-- `condition_panel.png`: prediction normals, signal-colored constraints, condition-obedience coloring, and metric summary in one row.
-- `condition_orbit.gif`: optional orbit render when `--save-gif` is passed.
-
-Primary metric groups:
-
-- `hull_surface` and `hull_volume`: IoU, recall, precision, F1, and voxel counts against the hull.
-- `avoidance`: violation rate, violation share, clean rate, and affected voxel counts.
-- `touchable`: touch rate, forbidden-volume violation rate, clean rate, contact score, and component contact counts.
-- Reference metrics: optional Chamfer and F-score comparisons when `--reference-mesh` is provided.
-- `sparse_structure_*`: optional metrics for `ss_surface.npz` when `--sparse-structure` is provided.
-
-## Demo Examples
+### Examples
 
 The release includes four curated examples from the manual constraint set.
 
@@ -162,43 +155,53 @@ Example constraint coverage:
 - `piano_038`: hull.
 - `sink_015`: hull and avoidance.
 
-## Python API
+### Evaluation
 
-```python
-from pathlib import Path
-from arbor import ArborPipeline, ConstraintSet
+`arbor-evaluate` computes public condition metrics and renders a labeled four-view panel.
 
-pipeline = ArborPipeline(model_dir="artifacts/model")
-result = pipeline.run(
-    prompt="A small red toy piano with a rounded rectangular body.",
-    constraints=ConstraintSet(
-        hull=(Path("examples/constraints/piano__piano_038__8a941e90/hull_constraint.ply"),),
-    ),
-    output_dir="outputs/piano_038",
-    seed=1,
-)
-print(result.mesh_path)
+```bash
+arbor-evaluate \
+  --prediction outputs/manual_examples/bus_013/mesh.ply \
+  --hull examples/constraints/bus__bus_013__19cbb410/hull_constraint.ply \
+  --avoidance examples/constraints/bus__bus_013__19cbb410/avoidance_constraint.ply \
+  --touch examples/constraints/bus__bus_013__19cbb410/touchable_constraint.ply \
+  --reference-mesh examples/constraints/bus__bus_013__19cbb410/gt_mesh.ply \
+  --sparse-structure outputs/manual_examples/bus_013/ss_surface.npz \
+  --output-dir outputs/manual_examples/bus_013/evaluation
 ```
 
-## Repository Layout
+`--reference-mesh` is optional. It adds reference metrics such as Chamfer distance and F-score. It is not required for inference and does not change the generated mesh.
 
-- `arbor/`: public inference API, CLI, metrics, and rendering.
-- `trellis/`: retained TRELLIS and Arbor runtime modules needed for inference.
-- `third_party/o_voxel/`: vendored O-Voxel extension used for local TRELLIS.2 constraint encoding.
-- `configs/`: public inference and generation configs.
-- `examples/constraints/`: curated manual demo constraints.
-- `examples/run_manual_example.py`: manifest-driven demo runner.
-- `scripts/download_model_from_hf.py`: model artifact downloader.
+Evaluation writes:
 
-## Model Files
+- `metrics.json`: nested condition metrics and command metadata.
+- `metrics_flat.json`: flattened metrics for scripts or spreadsheets.
+- `condition_panel.png`: prediction normals, signal-colored constraints, condition-obedience coloring, and metric summary.
+- `condition_orbit.gif`: optional orbit render when `--save-gif` is passed.
 
-The Hugging Face repository contains the public Arbor sparse-structure checkpoint and configs used by this release:
+The main metric groups are hull overlap, avoidance violations, touch contact, optional reference metrics, and optional sparse-structure metrics.
 
-- `arbor_sparse_structure_config.json`
-- `slat_flow_txt_dit_B_64l8p2_geo_router_v1_ft_fp16.json`
-- `denoiser_ema0.9999_step0053000.pt`
+## Application
 
-You normally do not need to pass these filenames by hand. The downloader and CLI use them as defaults.
+Arbor can be used as a CLI, a Python library, or as part of a DCC workflow. The generated `mesh.ply` files are standard triangle meshes and can be imported into common 3D tools.
+
+### Blender
+
+Generated meshes can be opened directly in Blender:
+
+1. Run Arbor and locate `outputs/<run>/mesh.ply`.
+2. In Blender, use `File > Import > Stanford (.ply)`.
+3. Import the generated mesh and inspect it together with your constraint meshes.
+
+An optional Blender bridge is being prepared for interactive authoring. It uses the same Arbor runtime and is not required for CLI or Python inference. If your checkout includes `tools/blender_addons/`, see `tools/blender_addons/README.md` for add-on packaging and server commands.
+
+### Best Practices
+
+Use normalized object space. Arbor follows constraints inside the normalized TRELLIS object box; it does not generate in metric world units.
+
+TRELLIS has a strong object prior: it tends to center the asset and make the asset use the available box. Treat constraints as relative shape controls inside that box. If one constrained region grows, another part can look smaller because the final object is still normalized to the same space. For example, a taller chair back may require lowering or shrinking the seat region, not only raising the back in absolute space.
+
+Keep constraint meshes simple at first. Start with a hull, add avoidance only where empty space matters, then add touch surfaces where contact is important. Run `arbor-evaluate` after generation to see which constraints were followed and which regions need adjustment.
 
 ## License and Attribution
 
