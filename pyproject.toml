@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arbor-3d"
+version = "1.0.0"
+description = "Arbor: text and geometry constrained 3D generation."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE.md" }
+authors = [{ name = "Stability AI" }]
+dynamic = ["dependencies"]
+
+[project.scripts]
+arbor-generate = "arbor.cli:main"
+arbor-bridge-server = "arbor.bridge_server:main"
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.setuptools.packages.find]
+include = ["arbor*", "trellis*"]
+exclude = ["examples*", "scripts*", "third_party*"]

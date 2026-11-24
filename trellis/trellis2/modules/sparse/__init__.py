@@ -1,0 +1,43 @@
+import importlib
+
+__attributes = {
+    "VarLenTensor": "basic",
+    "varlen_cat": "basic",
+    "varlen_unbind": "basic",
+    "SparseTensor": "basic",
+    "sparse_cat": "basic",
+    "sparse_unbind": "basic",
+    "SparseGroupNorm": "norm",
+    "SparseLayerNorm": "norm",
+    "SparseGroupNorm32": "norm",
+    "SparseLayerNorm32": "norm",
+    "SparseReLU": "nonlinearity",
+    "SparseSiLU": "nonlinearity",
+    "SparseGELU": "nonlinearity",
+    "SparseActivation": "nonlinearity",
+    "SparseLinear": "linear",
+    "SparseConv3d": "conv",
+    "SparseInverseConv3d": "conv",
+    "SparseDownsample": "spatial",
+    "SparseUpsample": "spatial",
+    "SparseSpatial2Channel": "spatial",
+    "SparseChannel2Spatial": "spatial",
+}
+
+__submodules = ["conv"]
+
+__all__ = list(__attributes.keys()) + __submodules
+
+
+def __getattr__(name):
+    if name not in globals():
+        if name in __attributes:
+            module_name = __attributes[name]
+            module = importlib.import_module(f".{module_name}", __name__)
+            globals()[name] = getattr(module, name)
+        elif name in __submodules:
+            module = importlib.import_module(f".{name}", __name__)
+            globals()[name] = module
+        else:
+            raise AttributeError(f"module {__name__} has no attribute {name}")
+    return globals()[name]

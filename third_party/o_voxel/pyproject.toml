@@ -1,0 +1,21 @@
+[build-system]
+requires = [
+    "setuptools>=64",
+    "wheel",
+    "torch",
+    "numpy"
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "o_voxel"
+version = "0.0.1"
+description = "Minimal O-Voxel extension vendored for Arbor geometry conditioning"
+requires-python = ">=3.8"
+authors = [
+    { name = "Jianfeng Xiang", email = "belljig@outlook.com" }
+]
+dependencies = [
+    "torch",
+    "numpy"
+]

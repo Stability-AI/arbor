@@ -1,0 +1,238 @@
+{
+    "models": {
+        "decoder": {
+            "name": "ElasticSLatMeshDecoder",
+            "pretrained": "microsoft/TRELLIS-image-large/ckpts/slat_dec_mesh_swin8_B_64l8m256c_fp16",
+            "allow_partial_pretrained": true,
+            "args": {
+                "resolution": 64,
+                "model_channels": 768,
+                "latent_channels": 8,
+                "num_blocks": 12,
+                "num_heads": 12,
+                "mlp_ratio": 4,
+                "attn_mode": "swin",
+                "window_size": 8,
+                "use_fp16": true,
+                "representation_config": {
+                    "use_color": true
+                },
+                "use_geo_adapter": true,
+                "geo_feat_dim": 64,
+                "geo_adapter_mlp_ratio": 2.0,
+                "use_geo_router": true,
+                "geo_router_region_side": 1,
+                "geo_router_local_k": 0,
+                "geo_router_use_multi_anchor": false,
+                "geo_router_route_mode": "source_grid_exact",
+                "geo_router_halo_radius": 0
+            }
+        }
+    },
+    "dataset": {
+        "name": "Slat2RenderGeoConstraint",
+        "args": {
+            "image_size": 512,
+            "latent_model": "dinov2_vitl14_reg_slat_enc_swin8_B_64l8_fp16",
+            "min_aesthetic_score": 4.5,
+            "max_num_voxels": 24576,
+            "constraint_latent_resolution": 512,
+            "max_geo_tokens": 2048,
+            "use_geo_router": true,
+            "trellis2_device": "cuda",
+            "trellis2_batch_voxelize_workers": 4,
+            "max_empty_voxel_retries": 24,
+            "mesh_simplify_max_faces": 50000,
+            "mesh_simplify_method": "quadric",
+            "mesh_simplify_weld_exact": true,
+            "mesh_max_source_faces": 2000000,
+            "mesh_store_original": true,
+            "encode_constraint_in_collate": true,
+            "trellis2_encode_in_trainer": true,
+            "mesh_eval_num_points": 4096,
+            "mesh_eval_threshold": 0.02,
+            "snapshot_mesh_resolution": 256,
+            "snapshot_eval_resolutions": [
+                128,
+                256
+            ],
+            "snapshot_mesh_eval_thresholds": [
+                0.02,
+                0.01,
+                0.005
+            ],
+            "pretrained_slat_mesh_dec": "microsoft/TRELLIS-image-large/ckpts/slat_dec_mesh_swin8_B_64l8m256c_fp16",
+            "constraints": [
+                {
+                    "name": "ConstraintProgram",
+                    "args": {
+                        "require_any": true,
+                        "per_family_max_attempts": 1,
+                        "families": [
+                            {
+                                "family": "hull",
+                                "enabled_probability": 1.0,
+                                "members": [
+                                    {
+                                        "name": "RandomPatchHullConstraint",
+                                        "weight": 0.0666667,
+                                        "args": {
+                                            "voxel_resolution": 48,
+                                            "walk_steps": [
+                                                44,
+                                                76
+                                            ],
+                                            "num_walks": [
+                                                3,
+                                                5
+                                            ],
+                                            "min_selected_faces": 64,
+                                            "max_input_faces": 2200
+                                        }
+                                    },
+                                    {
+                                        "name": "PartSegmentHullConstraint",
+                                        "weight": 0.6,
+                                        "args": {
+                                            "part_ratio": [
+                                                0.35,
+                                                0.75
+                                            ],
+                                            "max_selected_parts": 4,
+                                            "max_input_faces": 2500,
+                                            "preserve_full_selected_parts": true
+                                        }
+                                    },
+                                    {
+                                        "name": "SectionCropHullConstraint",
+                                        "weight": 0.0666667
+                                    },
+                                    {
+                                        "name": "PlanarPatchHullConstraint",
+                                        "weight": 0.0666667,
+                                        "args": {
+                                            "core_percentile": [
+                                                0.8,
+                                                0.9
+                                            ],
+                                            "shell_percentile": [
+                                                0.55,
+                                                0.72
+                                            ],
+                                            "max_input_faces": 1800
+                                        }
+                                    },
+                                    {
+                                        "name": "SupportPatchHullConstraint",
+                                        "weight": 0.0666667,
+                                        "args": {
+                                            "max_input_faces": 1800
+                                        }
+                                    },
+                                    {
+                                        "name": "SymmetryAnchorHullConstraint",
+                                        "weight": 0.0666667
+                                    },
+                                    {
+                                        "name": "PrimitiveProxyHullConstraint",
+                                        "weight": 0.0666667
+                                    }
+                                ]
+                            },
+                            {
+                                "family": "avoidance",
+                                "enabled_probability": 0.5,
+                                "members": [
+                                    {
+                                        "name": "LayoutAvoidanceConstraint",
+                                        "weight": 0.35
+                                    },
+                                    {
+                                        "name": "InvertedCarvingAvoidanceConstraint",
+                                        "weight": 0.35
+                                    },
+                                    {
+                                        "name": "SurfaceClearanceAvoidanceConstraint",
+                                        "weight": 0.2
+                                    },
+                                    {
+                                        "name": "CoupledSurfaceClearanceConstraint",
+                                        "weight": 0.1
+                                    }
+                                ]
+                            },
+                            {
+                                "family": "touchable",
+                                "enabled_probability": 0.5,
+                                "members": [
+                                    {
+                                        "name": "TouchableConstraint",
+                                        "weight": 1.0
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                }
+            ],
+            "holdout_mod": 50,
+            "holdout_split": "train",
+            "presampled_latent_dir": "slat_presampled"
+        }
+    },
+    "trainer": {
+        "name": "SLatVaeMeshDecoderTrainer",
+        "args": {
+            "max_steps": 12000,
+            "batch_size_per_gpu": 2,
+            "batch_split": 1,
+            "optimizer": {
+                "name": "AdamW",
+                "args": {
+                    "lr": 0.0001,
+                    "weight_decay": 0.0
+                }
+            },
+            "ema_rate": [
+                0.9999
+            ],
+            "fp16_mode": "inflat_all",
+            "fp16_scale_growth": 0.001,
+            "elastic": {
+                "name": "LinearMemoryController",
+                "args": {
+                    "target_ratio": 0.75,
+                    "max_mem_ratio_start": 0.5
+                }
+            },
+            "grad_clip": {
+                "name": "AdaptiveGradClipper",
+                "args": {
+                    "max_norm": 1.0,
+                    "clip_percentile": 95
+                }
+            },
+            "i_log": 10,
+            "i_sample": 1000,
+            "i_save": 500,
+            "lambda_ssim": 0.2,
+            "lambda_lpips": 0.2,
+            "lambda_tsdf": 0.01,
+            "lambda_depth": 10.0,
+            "lambda_color": 0.0,
+            "depth_loss_type": "smooth_l1",
+            "trainable_param_patterns": [
+                "^decoder\\.geo_dec64_",
+                "^decoder\\.geo_dec128_",
+                "^decoder\\.geo_dec256_"
+            ],
+            "snapshot_num_samples": 6,
+            "snapshot_batch_size": 2,
+            "dataset_snapshot_num_samples": 8,
+            "snapshot_dataset_on_start": false,
+            "snapshot_init_on_start": false,
+            "decoder_input_features": "presampled",
+            "geo_dataloader_workers": 8
+        }
+    }
+}

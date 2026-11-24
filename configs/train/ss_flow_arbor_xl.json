@@ -1,0 +1,281 @@
+{
+  "models": {
+    "denoiser": {
+      "name": "SparseStructureFlowModel",
+      "pretrained": "microsoft/TRELLIS-text-xlarge/ckpts/ss_flow_txt_dit_XL_16l8_fp16",
+      "allow_partial_pretrained": true,
+      "args": {
+        "resolution": 16,
+        "in_channels": 8,
+        "out_channels": 8,
+        "model_channels": 1280,
+        "cond_channels": 768,
+        "num_blocks": 28,
+        "num_heads": 16,
+        "mlp_ratio": 4,
+        "patch_size": 1,
+        "pe_mode": "ape",
+        "qk_rms_norm": true,
+        "qk_rms_norm_cross": true,
+        "use_fp16": true,
+        "use_checkpoint": true,
+        "use_geo_adapter": true,
+        "geo_adapter_mlp_ratio": 2.0,
+        "geo_feat_dim": 64,
+        "use_geo_router": true,
+        "geo_router_region_side": 4,
+        "geo_router_grid_resolution": 8,
+        "geo_router_neighbor_radius": 1,
+        "geo_router_local_k": 2048,
+        "geo_router_num_global_summary_tokens": 96,
+        "geo_router_use_multi_anchor": true,
+        "geo_router_local_scale_start": 0.8,
+        "geo_router_local_scale_end": 1.2,
+        "geo_router_global_scale_start": 1.2,
+        "geo_router_global_scale_end": 0.8,
+        "use_geo_token_semantics": true,
+        "geo_token_semantic_dim": 768,
+        "use_joint_grounding_adapter": true,
+        "geo_semantic_mode": "part_tokens",
+        "joint_grounding_scale_start": 1.0,
+        "joint_grounding_scale_end": 1.0
+      }
+    }
+  },
+  "dataset": {
+    "name": "TextGeometryConstraintLatentSparseStructure",
+    "args": {
+      "latent_model": "ss_enc_conv3d_16l8_fp16",
+      "min_aesthetic_score": 4.5,
+      "constraint_latent_resolution": 512,
+      "constraint_eval_resolution": 64,
+      "max_geo_tokens": 2048,
+      "use_geo_router": true,
+      "trellis2_device": "cuda",
+      "pretrained_ss_dec": "microsoft/TRELLIS-image-large/ckpts/ss_dec_conv3d_16l8_fp16",
+      "trellis2_batch_voxelize_workers": 4,
+      "max_empty_voxel_retries": 24,
+      "constraints": [
+        {
+          "name": "ConstraintProgram",
+          "args": {
+            "require_any": true,
+            "per_family_max_attempts": 1,
+            "families": [
+              {
+                "family": "hull",
+                "enabled_probability": 1.0,
+                "members": [
+                  {
+                    "name": "RandomPatchHullConstraint",
+                    "weight": 0.0666667,
+                    "args": {
+                      "voxel_resolution": 48,
+                      "walk_steps": [
+                        44,
+                        76
+                      ],
+                      "num_walks": [
+                        3,
+                        5
+                      ],
+                      "min_selected_faces": 64,
+                      "max_input_faces": 2200
+                    }
+                  },
+                  {
+                    "name": "PartSegmentHullConstraint",
+                    "weight": 0.6,
+                    "args": {
+                      "part_ratio": [
+                        0.35,
+                        0.75
+                      ],
+                      "max_selected_parts": 4,
+                      "max_input_faces": 2500,
+                      "preserve_full_selected_parts": true
+                    }
+                  },
+                  {
+                    "name": "SectionCropHullConstraint",
+                    "weight": 0.0666667
+                  },
+                  {
+                    "name": "PlanarPatchHullConstraint",
+                    "weight": 0.0666667,
+                    "args": {
+                      "core_percentile": [
+                        0.8,
+                        0.9
+                      ],
+                      "shell_percentile": [
+                        0.55,
+                        0.72
+                      ],
+                      "max_input_faces": 1800
+                    }
+                  },
+                  {
+                    "name": "SupportPatchHullConstraint",
+                    "weight": 0.0666667,
+                    "args": {
+                      "max_input_faces": 1800
+                    }
+                  },
+                  {
+                    "name": "SymmetryAnchorHullConstraint",
+                    "weight": 0.0666667
+                  },
+                  {
+                    "name": "PrimitiveProxyHullConstraint",
+                    "weight": 0.0666667
+                  }
+                ]
+              },
+              {
+                "family": "avoidance",
+                "enabled_probability": 0.5,
+                "members": [
+                  {
+                    "name": "LayoutAvoidanceConstraint",
+                    "weight": 0.35
+                  },
+                  {
+                    "name": "InvertedCarvingAvoidanceConstraint",
+                    "weight": 0.35
+                  },
+                  {
+                    "name": "SurfaceClearanceAvoidanceConstraint",
+                    "weight": 0.2
+                  },
+                  {
+                    "name": "CoupledSurfaceClearanceConstraint",
+                    "weight": 0.1
+                  }
+                ]
+              },
+              {
+                "family": "touchable",
+                "enabled_probability": 0.5,
+                "members": [
+                  {
+                    "name": "TouchableConstraint",
+                    "weight": 1.0
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "mesh_prefer_simplified": false,
+      "mesh_simplify_max_faces": 50000,
+      "mesh_simplify_method": "quadric",
+      "trellis2_encode_in_trainer": true,
+      "enable_geo_token_semantics": true,
+      "semantic_region_min_confidence": 0.24,
+      "max_semantic_labels_per_sample": 3,
+      "p_semantic_enable": 1.0,
+      "p_semantic_dropout": 0.25,
+      "mesh_source_mode": "segmented_v2"
+    }
+  },
+  "trainer": {
+    "name": "TextConditionedFlowMatchingCFGTrainer",
+    "args": {
+      "max_steps": 60000,
+      "batch_size_per_gpu": 4,
+      "batch_split": 1,
+      "optimizer": {
+        "name": "AdamW",
+        "args": {
+          "lr": 0.0001,
+          "weight_decay": 0.0
+        }
+      },
+      "ema_rate": [
+        0.9999
+      ],
+      "fp16_mode": "inflat_all",
+      "fp16_scale_growth": 0.001,
+      "grad_clip": {
+        "name": "AdaptiveGradClipper",
+        "args": {
+          "max_norm": 1.0,
+          "clip_percentile": 95
+        }
+      },
+      "i_print": 10,
+      "i_log": 10,
+      "i_sample": 500,
+      "i_save": 1000,
+      "i_ddpcheck": 1000,
+      "trainable_param_patterns": [
+        "^denoiser\\.geo_proj",
+        "^denoiser\\.geo_pos_embedder",
+        "^denoiser\\.geo_ctrl_adapters",
+        "^denoiser\\.geo_router_global_queries",
+        "^denoiser\\.geo_router_global_summarizer",
+        "^denoiser\\.grounding_type_embed",
+        "^denoiser\\.semantic_part_label_proj",
+        "^denoiser\\.semantic_part_geo_proj",
+        "^denoiser\\.semantic_part_conf_proj",
+        "^denoiser\\.semantic_part_token_norm"
+      ],
+      "t_schedule": {
+        "name": "logitNormal",
+        "args": {
+          "mean": 1.0,
+          "std": 1.0
+        }
+      },
+      "sigma_min": 1e-05,
+      "text_cond_model": "openai/clip-vit-large-patch14",
+      "snapshot_num_samples": 9,
+      "snapshot_batch_size": 2,
+      "dataset_snapshot_num_samples": 8,
+      "snapshot_dataset_on_start": false,
+      "snapshot_metric_num_samples": 72,
+      "snapshot_fixed_eval": true,
+      "snapshot_fixed_seed": 3407,
+      "snapshot_constraint_seed": 3407,
+      "geo_dataloader_workers": 4,
+      "p_uncond_text": 0.1,
+      "p_uncond_geo": 0.1,
+      "snapshot_init_on_start": false,
+      "snapshot_metric_root_counts": {
+        "abo": 24,
+        "hssd": 24,
+        "objaversexl_sketchfab": 24
+      },
+      "snapshot_fixed_rank_instances": {
+        "0": [
+          {
+            "root_basename": "abo",
+            "instance": "4234cd1bb20b2883388ae526e3fa2d754e39326d70d41f143a93f4852257f371"
+          },
+          {
+            "root_basename": "abo",
+            "instance": "03727175462525e95f5929ba22c738376e0c0b350015db2d46d9d4e4325c9297"
+          },
+          {
+            "root_basename": "abo",
+            "instance": "461403d111e8fc3724d7a54201d2e50daffbb4969486cd20747b137ec8c695db"
+          },
+          {
+            "root_basename": "hssd",
+            "instance": "5cc59f75747579949506b347450f171565d3e95f3172f808c75ba89e0f3a5a47"
+          },
+          {
+            "root_basename": "hssd",
+            "instance": "23960b40ca05a73d2f22bf6e3dd3d78eb769175a15aa9c37dbb3a8725b538f41"
+          },
+          {
+            "root_basename": "hssd",
+            "instance": "34ffb948dbf6d58b7d5e6c7d51a9a57a4fb8d727470d44eee5cdb70161ddba13"
+          }
+        ]
+      }
+    }
+  }
+}

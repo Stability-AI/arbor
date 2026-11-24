@@ -1,0 +1,25 @@
+{
+  "name": "ArborPipeline",
+  "args": {
+    "models": {
+      "ss_flow": "ckpts/ss_flow_arbor_xl",
+      "ss_decoder": "microsoft/TRELLIS-image-large/ckpts/ss_dec_conv3d_16l8_fp16",
+      "hull_decoder": "ckpts/slat_dec_mesh_hull"
+    },
+    "slat_pipeline": "microsoft/TRELLIS-text-xlarge",
+    "text_cond_model": "openai/clip-vit-large-patch14",
+    "trellis2_model": "microsoft/TRELLIS.2-4B",
+    "constraints": {
+      "latent_resolution": 512,
+      "latent_downsample": 16,
+      "max_part_labels": 3
+    },
+    "ss_sampler": {
+      "sigma_min": 1e-05,
+      "steps": 25,
+      "cfg_strength": 7.5,
+      "cfg_interval": [0.5, 0.95],
+      "rescale_t": 3.0
+    }
+  }
+}
