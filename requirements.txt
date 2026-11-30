@@ -15,6 +15,6 @@ xatlas==0.0.11
 pyvista==0.47.0
 pymeshfix==0.18.0
 igraph==1.0.0
-transformers==5.1.0
+transformers==5.10.1
 huggingface_hub==1.4.1
 safetensors==0.7.0
